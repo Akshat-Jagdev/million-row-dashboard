@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sales Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 960px; margin: 40px auto; padding: 0 20px; color: #1a1a1a; }
+    h1 { font-size: 1.6rem; }
+    .kpis { display: flex; gap: 16px; margin: 20px 0; }
+    .kpi { flex: 1; padding: 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; }
+    .kpi .label { font-size: 0.8rem; color: #64748b; text-transform: uppercase; letter-spacing: 0.05em; }
+    .kpi .value { font-size: 1.5rem; font-weight: 700; margin-top: 4px; }
+    .charts { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .chart-box { background: #fff; border: 1px solid #e2e8f0; border-radius: 10px; padding: 16px; }
+    .chart-box h3 { margin: 0 0 12px; font-size: 1rem; }
+    .chart-box.full { grid-column: 1 / -1; }
+    canvas { max-height: 300px; }
+  </style>
+</head>
+<body>
+  <h1>Sales Dashboard</h1>
+  <p>Aggregated from <span id="rows">…</span> sales records.</p>
+
+  <div class="kpis">
+    <div class="kpi"><div class="label">Total revenue</div><div class="value" id="revenue">…</div></div>
+    <div class="kpi"><div class="label">Total units</div><div class="value" id="units">…</div></div>
+    <div class="kpi"><div class="label">Regions</div><div class="value" id="regions">…</div></div>
+  </div>
+
+  <div class="charts">
+    <div class="chart-box"><h3>Revenue by region</h3><canvas id="regionChart"></canvas></div>
+    <div class="chart-box"><h3>Revenue by product</h3><canvas id="productChart"></canvas></div>
+    <div class="chart-box full"><h3>Revenue by month</h3><canvas id="monthChart"></canvas></div>
+  </div>
+
+  <script>
+    const fmt = (n) => '$' + Math.round(n).toLocaleString();
+
+    async function load() {
+      const res = await fetch('/api/summary');
+      const data = await res.json();
+
+      document.getElementById('rows').textContent = data.totalRows.toLocaleString();
+      document.getElementById('revenue').textContent = fmt(data.totalRevenue);
+      document.getElementById('units').textContent = data.totalUnits.toLocaleString();
+      document.getElementById('regions').textContent = data.byRegion.length;
+
+      new Chart(document.getElementById('regionChart'), {
+        type: 'bar',
+        data: {
+          labels: data.byRegion.map((r) => r.name),
+          datasets: [{ label: 'Revenue', data: data.byRegion.map((r) => r.revenue), backgroundColor: '#2563eb' }],
+        },
+        options: { plugins: { legend: { display: false } } },
+      });
+
+      new Chart(document.getElementById('productChart'), {
+        type: 'doughnut',
+        data: {
+          labels: data.byProduct.map((p) => p.name),
+          datasets: [{ data: data.byProduct.map((p) => p.revenue) }],
+        },
+      });
+
+      new Chart(document.getElementById('monthChart'), {
+        type: 'line',
+        data: {
+          labels: data.byMonth.map((m) => m.name),
+          datasets: [{ label: 'Revenue', data: data.byMonth.map((m) => m.revenue), borderColor: '#2563eb', fill: false }],
+        },
+      });
+    }
+
+    load();
+  </script>
+</body>
+</html>
