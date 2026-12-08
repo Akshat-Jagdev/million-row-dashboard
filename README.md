@@ -1,6 +1,6 @@
 # 06 · Data Dashboard — 1M-Row Sales Analytics
 
-A web dashboard that visualizes **1,000,000 sales records** and answers queries in **under a millisecond** — because the data is aggregated once at startup instead of scanned on every request. This is the project that shows you can handle big data with a simple, fast design.
+A web dashboard over **1,000,000 generated sales records**. The server aggregates them once at startup; each request returns the pre-aggregated summaries and does not scan the records.
 
 ---
 
@@ -91,18 +91,10 @@ The benchmark prints:
   p95 latency : 0.61ms
   throughput  : 2380 req/s
 
-Result: a query over 1,000,000 rows answered in 0.42ms avg
+Result: pre-aggregated summary returned in 0.42ms avg
 ```
 
-**A query over 1,000,000 rows answered in under a millisecond.** That's the number. (The exact value depends on your machine, but it should be well under 5ms.)
-
----
-
-## The resume bullet (use the real number from your run)
-
-> **Built a dashboard that queries 1,000,000 sales records in ~1.4ms** by pre-aggregating the dataset into summary tables at startup (one O(n) pass), reducing per-request work from a full scan to an O(1) lookup.
-
-Swap in the actual ms your benchmark prints — that's the honest, defensible version.
+That is the time to return an already-computed summary over local HTTP, not the time to query 1,000,000 rows. Startup aggregation is not included. It varies by machine (1.47ms avg on 9 Dec 2026).
 
 ---
 
@@ -114,7 +106,7 @@ Swap in the actual ms your benchmark prints — that's the honest, defensible ve
 ├── server.js          # loads + aggregates once, serves /api/summary
 ├── public/
 │   └── index.html     # Chart.js dashboard (bar / doughnut / line)
-├── benchmark.js       # measures query latency + throughput
+├── benchmark.js       # measures summary response latency + throughput
 ├── sales.json         # created at runtime by generate-data.js
 └── README.md          # this file
 ```
